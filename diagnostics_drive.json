@@ -1,0 +1,187 @@
+{
+  "mode": "drive",
+  "permutations": 999,
+  "p_threshold": 0.05,
+  "primary_weights": "queen",
+  "global_moran": [
+    {
+      "variable": "need_score",
+      "weights": "queen",
+      "I": 0.2276,
+      "EI": -0.0015,
+      "z_sim": 10.052,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "need_score",
+      "weights": "knn5",
+      "I": 0.2306,
+      "EI": -0.0015,
+      "z_sim": 10.013,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "need_score",
+      "weights": "dist3mi",
+      "I": 0.1333,
+      "EI": -0.0015,
+      "z_sim": 8.209,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "access_score",
+      "weights": "queen",
+      "I": 0.8577,
+      "EI": -0.0015,
+      "z_sim": 37.789,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "access_score",
+      "weights": "knn5",
+      "I": 0.8534,
+      "EI": -0.0015,
+      "z_sim": 36.514,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "access_score",
+      "weights": "dist3mi",
+      "I": 0.8275,
+      "EI": -0.0015,
+      "z_sim": 50.508,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "mismatch_index",
+      "weights": "queen",
+      "I": 0.714,
+      "EI": -0.0015,
+      "z_sim": 30.641,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "mismatch_index",
+      "weights": "knn5",
+      "I": 0.6922,
+      "EI": -0.0015,
+      "z_sim": 29.494,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "mismatch_index",
+      "weights": "dist3mi",
+      "I": 0.6675,
+      "EI": -0.0015,
+      "z_sim": 43.787,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "rent_burden_rate",
+      "weights": "queen",
+      "I": 0.0487,
+      "EI": -0.0015,
+      "z_sim": 2.151,
+      "p_sim": 0.013
+    },
+    {
+      "variable": "rent_burden_rate",
+      "weights": "knn5",
+      "I": 0.0354,
+      "EI": -0.0015,
+      "z_sim": 1.544,
+      "p_sim": 0.067
+    },
+    {
+      "variable": "rent_burden_rate",
+      "weights": "dist3mi",
+      "I": 0.0423,
+      "EI": -0.0015,
+      "z_sim": 2.737,
+      "p_sim": 0.005
+    },
+    {
+      "variable": "poverty_rate",
+      "weights": "queen",
+      "I": 0.1909,
+      "EI": -0.0015,
+      "z_sim": 8.613,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "poverty_rate",
+      "weights": "knn5",
+      "I": 0.1836,
+      "EI": -0.0015,
+      "z_sim": 7.782,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "poverty_rate",
+      "weights": "dist3mi",
+      "I": 0.1324,
+      "EI": -0.0015,
+      "z_sim": 8.19,
+      "p_sim": 0.002
+    }
+  ],
+  "robustness": [
+    {
+      "variable": "access_score",
+      "I_mean": 0.8462,
+      "I_std": 0.0163,
+      "p_max": 0.001,
+      "robust": true
+    },
+    {
+      "variable": "mismatch_index",
+      "I_mean": 0.6912,
+      "I_std": 0.0233,
+      "p_max": 0.001,
+      "robust": true
+    },
+    {
+      "variable": "need_score",
+      "I_mean": 0.1972,
+      "I_std": 0.0553,
+      "p_max": 0.001,
+      "robust": false
+    },
+    {
+      "variable": "poverty_rate",
+      "I_mean": 0.169,
+      "I_std": 0.0319,
+      "p_max": 0.002,
+      "robust": true
+    },
+    {
+      "variable": "rent_burden_rate",
+      "I_mean": 0.0421,
+      "I_std": 0.0067,
+      "p_max": 0.067,
+      "robust": false
+    }
+  ],
+  "validation_gate": {
+    "bivariate_I": 0.0968,
+    "p_sim": 0.001,
+    "interpretation": "I=+0.097, p=0.001 \u2014 weak relationship. Mismatch index can still surface local pockets; proceed but lead with LISA rather than the global claim.",
+    "verdict": "mismatch-story-strong"
+  },
+  "lisa_counts": {
+    "mismatch_index": {
+      "ns": 357,
+      "HH": 172,
+      "LL": 128,
+      "LH": 4,
+      "HL": 4
+    },
+    "need_score": {
+      "ns": 545,
+      "LL": 55,
+      "HH": 33,
+      "HL": 17,
+      "LH": 15
+    }
+  }
+}
