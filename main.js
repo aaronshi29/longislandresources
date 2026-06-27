@@ -248,6 +248,8 @@ function continuousExpr(varName) {
 }
 
 function wireUI() {
+  wireWelcomePanel();
+
   document.querySelectorAll('.mode-switch button').forEach(btn => {
     btn.onclick = () => {
       if (btn.classList.contains('active')) return;
@@ -288,6 +290,60 @@ function wireUI() {
   };
 
   document.getElementById('factor-select').onchange = renderCorrelation;
+}
+
+function wireWelcomePanel() {
+  const panel = document.getElementById('welcome-panel');
+  const close = document.getElementById('welcome-close');
+  const start = document.getElementById('welcome-start');
+  const open = document.getElementById('welcome-open');
+  if (!panel) return;
+
+  const hide = () => {
+    panel.classList.add('hidden');
+    try { localStorage.setItem('longislandWelcomeDismissed', 'true'); } catch (_) {}
+  };
+  const show = () => panel.classList.remove('hidden');
+
+  close.onclick = hide;
+  start.onclick = hide;
+  open.onclick = show;
+  panel.addEventListener('click', (e) => {
+    if (e.target === panel) hide();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.classList.contains('hidden')) hide();
+  });
+
+  try {
+    if (localStorage.getItem('longislandWelcomeDismissed') === 'true') {
+      panel.classList.add('hidden');
+    }
+  } catch (_) {}
+}
+
+function renderWelcomePanel() {
+  const tractCount = tractsData.drive?.features?.length || 0;
+  const resourceCount = facilitiesData?.features?.length || 0;
+  const districtCount = districtsData?.features?.length || 0;
+  document.getElementById('welcome-tracts').textContent = tractCount.toLocaleString();
+  document.getElementById('welcome-resources').textContent = resourceCount.toLocaleString();
+  document.getElementById('welcome-districts').textContent = districtCount.toLocaleString();
+  document.getElementById('welcome-drive').textContent = welcomeModeText('drive');
+  document.getElementById('welcome-walk').textContent = welcomeModeText('walk');
+}
+
+function welcomeModeText(modeKey) {
+  const gate = diagnostics[modeKey].validation_gate;
+  const counts = diagnostics[modeKey].lisa_counts.mismatch_index || {};
+  const clusterCount = counts.HH || 0;
+  if (gate.verdict === 'mismatch-story-strong') {
+    return `${clusterCount} high-need / low-access clusters`;
+  }
+  if (gate.verdict === 'inconclusive') {
+    return `${clusterCount} clusters, weaker global pattern`;
+  }
+  return `${clusterCount} clusters; resources broadly follow need`;
 }
 
 function renderGate() {
@@ -520,4 +576,5 @@ function escape(s) {
   renderGate();
   renderLegend();
   renderCorrelation();
+  renderWelcomePanel();
 })();

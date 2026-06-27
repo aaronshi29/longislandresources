@@ -18,9 +18,83 @@
   <div id="app">
     <div id="map"></div>
 
+    <div id="welcome-panel" role="dialog" aria-labelledby="welcome-title" aria-describedby="welcome-summary">
+      <div class="welcome-card">
+        <button id="welcome-close" type="button" aria-label="Close welcome panel">Close</button>
+        <div class="welcome-kicker">Long Island resource access map</div>
+        <h2 id="welcome-title">Where need and access do not line up</h2>
+        <p id="welcome-summary">
+          This map compares neighborhood housing stress with nearby food, shelter, health, legal, and housing-support resources.
+          It highlights census tracts where high need appears beside lower access.
+        </p>
+
+        <div class="welcome-stats" aria-label="Project coverage">
+          <div>
+            <strong id="welcome-tracts">—</strong>
+            <span>Census tracts</span>
+          </div>
+          <div>
+            <strong id="welcome-resources">—</strong>
+            <span>Mapped resources</span>
+          </div>
+          <div>
+            <strong id="welcome-districts">—</strong>
+            <span>School districts</span>
+          </div>
+        </div>
+
+        <div class="welcome-grid">
+          <div>
+            <h3>Read the red first</h3>
+            <div class="welcome-scale">
+              <span class="welcome-swatch hh"></span>
+              <div><b>HH</b><span>high need / low access cluster</span></div>
+            </div>
+            <div class="welcome-scale">
+              <span class="welcome-swatch ll"></span>
+              <div><b>LL</b><span>low need / high access cluster</span></div>
+            </div>
+            <div class="welcome-scale">
+              <span class="welcome-swatch ns"></span>
+              <div><b>ns</b><span>not statistically significant</span></div>
+            </div>
+          </div>
+
+          <div>
+            <h3>What the scores mean</h3>
+            <dl>
+              <dt>Need score</dt>
+              <dd>Poverty, rent burden, renter share, and eviction filing pressure.</dd>
+              <dt>Access index</dt>
+              <dd>Nearby resources reachable within the selected travel mode.</dd>
+              <dt>Mismatch index</dt>
+              <dd>Higher need combined with lower access.</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="welcome-mode-strip">
+          <div>
+            <span>15 min drive</span>
+            <b id="welcome-drive">—</b>
+          </div>
+          <div>
+            <span>15 min walk</span>
+            <b id="welcome-walk">—</b>
+          </div>
+        </div>
+
+        <div class="welcome-actions">
+          <button id="welcome-start" type="button">Explore the map</button>
+          <span>Use the side panel to switch travel mode, map layer, resource dots, and K-12 homelessness overlay.</span>
+        </div>
+      </div>
+    </div>
+
     <aside id="panel">
       <header>
         <h1>longisland<br><span>Social Responsibility &amp; Resource Access</span></h1>
+        <button id="welcome-open" type="button">About this map</button>
         <div class="mode-switch">
           <button data-mode="drive" class="active">15 min drive</button>
           <button data-mode="walk">15 min walk</button>
