@@ -1,52 +1,146 @@
 import maplibregl from 'maplibre-gl';
 
+// ── Constants ─────────────────────────────────────────────────────────
 const LONG_ISLAND_CENTER = [-73.05, 40.84];
 const LONG_ISLAND_ZOOM = 8.9;
 
 const LISA_COLORS = {
-  HH: '#d7191c',
-  LL: '#2c7bb6',
-  HL: '#fdae61',
-  LH: '#abd9e9',
-  ns: '#e0e0e0',
+  HH: '#d7191c', LL: '#2c7bb6', HL: '#fdae61', LH: '#abd9e9', ns: '#e0e0e0',
 };
 
 const RESOURCE_COLORS = {
-  food: '#4f9a45',
-  shelter: '#b45f06',
-  outreach: '#674ea7',
-  legal: '#1f78b4',
-  housing_support: '#8c6d31',
-  behavioral_health: '#c51b7d',
-  public_benefits: '#00a6a6',
-  health: '#6a51a3',
-  other: '#666666',
+  food: '#4f9a45', shelter: '#b45f06', outreach: '#674ea7',
+  legal: '#1f78b4', housing_support: '#8c6d31', behavioral_health: '#c51b7d',
+  public_benefits: '#00a6a6', health: '#6a51a3', other: '#666666',
+};
+
+const RESOURCE_LABELS = {
+  food: 'Food Pantry / Food Bank', shelter: 'Emergency Shelter',
+  outreach: 'Outreach Services', legal: 'Legal Aid',
+  housing_support: 'Housing Support', behavioral_health: 'Behavioral Health',
+  public_benefits: 'Public Benefits', health: 'Health / Medical', other: 'Other',
 };
 
 const CONT_STOPS = {
-  mismatch_index: [-2, 0, 2],
-  need_score: [-2, 0, 2],
-  access_index: [0, 50, 100],
-  poverty_rate: [0, 0.1, 0.3],
+  mismatch_index: [-2, 0, 2], need_score: [-2, 0, 2],
+  access_index: [0, 50, 100], poverty_rate: [0, 0.1, 0.3],
 };
 
 const LAYER_LABELS = {
-  mismatch_index: 'Mismatch index',
-  need_score: 'Need score',
-  access_index: 'Access index (0-100)',
-  poverty_rate: 'Poverty rate',
+  mismatch_index: 'Mismatch Index', need_score: 'Social Need Score',
+  access_index: 'Resource Access Index', poverty_rate: 'Poverty Rate',
 };
 
 const FACTOR_LABELS = {
-  need_score: 'Need score',
-  poverty_rate: 'Poverty rate',
-  rent_burden_rate: 'Rent burden',
-  renter_share: 'Renter share',
-  mismatch_index: 'Mismatch index',
+  need_score: 'Social Need Score', poverty_rate: 'Poverty Rate',
+  rent_burden_rate: 'Rent Burden', renter_share: 'Renter Share',
+  mismatch_index: 'Mismatch Index',
 };
 
 const PERCENT_FACTORS = new Set(['poverty_rate', 'rent_burden_rate', 'renter_share']);
 
+// Per-layer key findings displayed in the sidebar
+const LAYER_FINDINGS = {
+  lisa: {
+    question: 'Where are the biggest mismatches?',
+    findings: [
+      'Red (HH) clusters identify communities where high social need and low resource access concentrate spatially — these are the most underserved areas.',
+      'Blue (LL) clusters show well-served communities where need is lower and resources are more accessible.',
+      'The clustering of red areas reveals a structural spatial pattern, not isolated incidents.',
+    ],
+    takeaway: 'Resource presence alone is not enough. The clustering of high-need / low-access tracts shows that inequitable resource access is a structural issue on Long Island.',
+  },
+  need_score: {
+    question: 'Where is social need concentrated?',
+    findings: [
+      'Social need is not uniformly distributed — certain communities show significantly higher composite scores.',
+      'The Social Need Score combines poverty rate, rent burden, renter share, and housing instability indicators.',
+      'Higher-need areas tend to cluster in specific parts of Nassau and Suffolk counties.',
+    ],
+    takeaway: 'Social need is geographically concentrated. Resource allocation should reflect where need actually exists, not just where resources are easiest to place.',
+  },
+  access_index: {
+    question: 'Are resources actually accessible?',
+    findings: [
+      'Resource accessibility varies widely across Long Island, even within short geographic distances.',
+      'Higher accessibility does not consistently coincide with higher social need.',
+      'Walk-mode accessibility is substantially lower than drive-mode, reflecting Long Island\'s car-dependent infrastructure.',
+    ],
+    takeaway: 'Accessibility is not the same as proximity. Resources requiring a car are not accessible to households without one — critical in a suburban setting.',
+  },
+  mismatch_index: {
+    question: 'Where are the biggest gaps between need and access?',
+    findings: [
+      'Positive mismatch values identify tracts where need exceeds access — potential priority areas for investment.',
+      'Negative values indicate tracts with more access than need — potentially over-resourced relative to local demand.',
+      'The mismatch index combines need and access into a single comparable measure.',
+    ],
+    takeaway: 'The Mismatch Index provides a practical, evidence-based way to identify and prioritize underserved communities for resource investment.',
+  },
+  poverty_rate: {
+    question: 'Where is poverty most concentrated?',
+    findings: [
+      'Poverty rate measures the share of residents below the federal poverty line — one component of the Social Need Score.',
+      'Long Island has significant pockets of poverty that are less visible due to lower urban density.',
+      'High-poverty areas do not always align with high resource access, contributing to the overall mismatch.',
+    ],
+    takeaway: 'Poverty on Long Island is real but often overlooked. This map makes the spatial distribution of poverty explicit and comparable across communities.',
+  },
+};
+
+// Six-step guided tour
+const TOUR_STEPS = [
+  {
+    question: 'What is the problem?',
+    title: 'Invisible Homelessness on Long Island',
+    body: 'Homelessness on Long Island looks different from New York City. Most housing-insecure families live doubled-up with others, in motels, or in temporary situations — less visible, but no less real. NYSED McKinney-Vento data confirms thousands of K-12 students are identified as homeless each year. This research asks a harder question: are existing resources actually accessible to these communities?',
+    layer: 'lisa',
+    facilities: true,
+    insight: 'Long Island\'s suburban car-dependency means resources that exist may not be reachable by the families who need them most.',
+  },
+  {
+    question: 'Where is social need?',
+    title: 'Mapping Social Need Across Long Island',
+    body: 'This layer shows a composite Social Need Score built from four ACS indicators: poverty rate, rent burden (households paying ≥30% of income on rent), renter share, and housing instability pressure. Each indicator is standardized so communities can be compared directly. Redder areas have higher measured housing stress.',
+    layer: 'need_score',
+    facilities: false,
+    insight: 'Need is not spread evenly across Long Island. Certain communities consistently score higher across all four need indicators.',
+  },
+  {
+    question: 'Where are the resources?',
+    title: 'Resource Locations Across Long Island',
+    body: 'Colored dots show shelters, food pantries, health clinics, legal aid offices, and other homelessness-related resources. Larger dots are included in the quantitative Access Score; smaller dots are reference-only. Do these resources align with the highest-need communities? Toggle the resources overlay and compare against the need layer.',
+    layer: 'need_score',
+    facilities: true,
+    insight: 'Visual inspection reveals misalignment: resource density does not consistently match the highest-need communities.',
+  },
+  {
+    question: 'Are the resources actually accessible?',
+    title: 'Measuring Resource Accessibility',
+    body: 'The Resource Access Index uses an Enhanced 2-Step Floating Catchment Area (E2SFCA) method. It measures reachable resources within 15 minutes of travel, adjusted for how many households compete for the same resources. A shelter 3 miles away serving 500 households scores lower than one nearby serving fewer. Switch modes to compare drive vs. walk access.',
+    layer: 'access_index',
+    facilities: false,
+    insight: 'Walk-mode access is dramatically lower than drive-mode access across Long Island, reflecting the region\'s structural car dependency.',
+  },
+  {
+    question: 'Where are the biggest mismatches?',
+    title: 'High Need, Low Access',
+    body: 'The Mismatch Index subtracts the standardized Access Score from the standardized Need Score. Positive values identify communities where need is high but access is low. These are the places where the current resource distribution fails residents most significantly. Click any tract to see its specific scores and nearest resources.',
+    layer: 'mismatch_index',
+    facilities: false,
+    insight: 'The Mismatch Index converts a visual observation into a measurable quantity — allowing communities to be ranked and compared by degree of underservice.',
+  },
+  {
+    question: 'Why does this matter?',
+    title: 'Resource Presence Is Not Enough',
+    body: 'The LISA cluster map identifies statistically significant spatial patterns in the mismatch. Red (HH) clusters are communities surrounded by other high-mismatch communities — this is a structural spatial pattern, not statistical noise. These findings challenge a common assumption in social service planning: that having resources nearby is sufficient. Accessibility, travel time, and alignment with actual need all matter for equitable service delivery.',
+    layer: 'lisa',
+    facilities: false,
+    insight: 'This research argues for evaluating social service systems by accessibility and spatial equity criteria — not just resource presence and headcount.',
+  },
+];
+
+// ── State ─────────────────────────────────────────────────────────────
 let map;
 let mode = 'drive';
 let layerKey = 'lisa';
@@ -54,7 +148,11 @@ let tractsData = { drive: null, walk: null };
 let facilitiesData = null;
 let diagnostics = { drive: null, walk: null };
 let districtsData = null;
+let tourStep = 0;
+let selectedTractProps = null;
+let chartsReady = false;
 
+// ── Data Loading ──────────────────────────────────────────────────────
 async function loadAll() {
   const [td, tw, fac, dd, dw, dist] = await Promise.all([
     fetch('./tracts_drive_diagnostics.geojson').then(r => r.json()),
@@ -72,6 +170,7 @@ async function loadAll() {
   districtsData = dist;
 }
 
+// ── Map Init ──────────────────────────────────────────────────────────
 function initMap() {
   map = new maplibregl.Map({
     container: 'map',
@@ -85,78 +184,57 @@ function initMap() {
   window.longIslandMap = map;
 }
 
+// ── Map Layers ────────────────────────────────────────────────────────
 function addAllLayers() {
   map.addSource('tracts', { type: 'geojson', data: tractsData[mode] });
   map.addSource('facilities', { type: 'geojson', data: facilitiesData });
   map.addSource('districts', { type: 'geojson', data: districtsData });
 
   map.addLayer({
-    id: 'tract-fill',
-    type: 'fill',
-    source: 'tracts',
+    id: 'tract-fill', type: 'fill', source: 'tracts',
     paint: { 'fill-color': lisaColorExpr(), 'fill-opacity': 0.7 },
   });
   map.addLayer({
-    id: 'tract-hover',
-    type: 'line',
-    source: 'tracts',
+    id: 'tract-hover', type: 'line', source: 'tracts',
     paint: { 'line-color': '#000', 'line-width': 2 },
     filter: ['==', 'GEOID', ''],
   });
   map.addLayer({
-    id: 'tract-stroke',
-    type: 'line',
-    source: 'tracts',
+    id: 'tract-stroke', type: 'line', source: 'tracts',
     paint: { 'line-color': '#555', 'line-width': 0.25, 'line-opacity': 0.5 },
   });
   map.addLayer({
-    id: 'districts-fill',
-    type: 'fill',
-    source: 'districts',
+    id: 'districts-fill', type: 'fill', source: 'districts',
     layout: { visibility: 'none' },
     paint: {
       'fill-color': [
         'interpolate', ['linear'], ['get', 'homeless_k12_avg'],
-        0, 'rgba(255,255,204,0.75)',
-        50, 'rgba(254,217,118,0.75)',
-        150, 'rgba(253,141,60,0.8)',
-        400, 'rgba(240,59,32,0.85)',
-        1300, 'rgba(128,0,38,0.9)',
+        0, 'rgba(255,255,204,0.75)', 50, 'rgba(254,217,118,0.75)',
+        150, 'rgba(253,141,60,0.8)', 400, 'rgba(240,59,32,0.85)', 1300, 'rgba(128,0,38,0.9)',
       ],
       'fill-outline-color': '#333',
     },
   });
   map.addLayer({
-    id: 'districts-stroke',
-    type: 'line',
-    source: 'districts',
+    id: 'districts-stroke', type: 'line', source: 'districts',
     layout: { visibility: 'none' },
     paint: { 'line-color': '#222', 'line-width': 0.6, 'line-opacity': 0.7 },
   });
   map.addLayer({
-    id: 'facilities-halo',
-    type: 'circle',
-    source: 'facilities',
+    id: 'facilities-halo', type: 'circle', source: 'facilities',
     paint: {
-      'circle-radius': [
-        'interpolate', ['linear'], ['zoom'],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'],
         8, ['case', ['==', ['get', 'is_access_resource'], true], 6.5, 5],
-        13, ['case', ['==', ['get', 'is_access_resource'], true], 12, 8],
-      ],
-      'circle-color': '#ffffff',
-      'circle-opacity': 0.9,
+        13, ['case', ['==', ['get', 'is_access_resource'], true], 12, 8]],
+      'circle-color': '#ffffff', 'circle-opacity': 0.9,
     },
   });
   map.addLayer({
-    id: 'facilities',
-    type: 'circle',
-    source: 'facilities',
+    id: 'facilities', type: 'circle', source: 'facilities',
     paint: {
-      'circle-radius': [
-        'interpolate', ['linear'], ['zoom'],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'],
         8, ['case', ['==', ['get', 'is_access_resource'], true], 4.8, 3.5],
-        13, ['case', ['==', ['get', 'is_access_resource'], true], 9, 6],
-      ],
+        13, ['case', ['==', ['get', 'is_access_resource'], true], 9, 6]],
       'circle-color': resourceColorExpr(),
       'circle-opacity': ['case', ['==', ['get', 'is_access_resource'], true], 0.96, 0.75],
       'circle-stroke-width': ['case', ['==', ['get', 'is_access_resource'], true], 1.4, 1],
@@ -166,8 +244,7 @@ function addAllLayers() {
 
   map.on('click', 'tract-fill', (e) => showTractDetail(e.features[0]));
   map.on('mousemove', 'tract-fill', (e) => {
-    const f = e.features[0];
-    map.setFilter('tract-hover', ['==', 'GEOID', f.properties.GEOID]);
+    map.setFilter('tract-hover', ['==', 'GEOID', e.features[0].properties.GEOID]);
     map.getCanvas().style.cursor = 'pointer';
   });
   map.on('mouseleave', 'tract-fill', () => {
@@ -177,79 +254,88 @@ function addAllLayers() {
 
   map.on('click', 'districts-fill', (e) => {
     const p = e.features[0].properties;
-    const avg = number(p.homeless_k12_avg, 0);
-    const y2020 = number(p.homeless_k12_2020, 0);
     new maplibregl.Popup({ offset: 8, maxWidth: '280px' })
       .setLngLat(e.lngLat)
       .setHTML(
         `<strong>${escape(p.display_name)}</strong><br>
          <span class="muted">${escape(p.county_name || '')} school district</span><br>
-         <span class="muted">McKinney-Vento 3-yr avg: <b>${avg}</b></span><br>
-         <span class="muted">2020-21: ${y2020}</span><br>
+         <span class="muted">McKinney-Vento 3-yr avg: <b>${number(p.homeless_k12_avg, 0)}</b></span><br>
+         <span class="muted">2020-21: ${number(p.homeless_k12_2020, 0)}</span><br>
          <span class="muted small">K-12 students identified as homeless at any point in the year. Includes doubled-up students and unaccompanied youth.</span>`
-      )
-      .addTo(map);
+      ).addTo(map);
   });
 
   map.on('click', 'facilities', (e) => {
     const p = e.features[0].properties;
-    const modeled = p.is_access_resource === true || p.is_access_resource === 'true'
-      ? 'included in access score'
-      : 'context layer only';
-    new maplibregl.Popup({ offset: 10, maxWidth: '300px' })
+    new maplibregl.Popup({ offset: 10, maxWidth: '320px' })
       .setLngLat(e.features[0].geometry.coordinates)
-      .setHTML(
-        `<strong>${escape(p.name || '(unnamed)')}</strong><br>
-         <span class="muted">${escape(p.county || '')} · ${escape(p.resource_group || p.type || '')}</span><br>
-         <span class="muted">${escape(modeled)}</span><br>
-         ${p.short_description ? `<span class="muted small">${escape(p.short_description)}</span>` : ''}`
-      )
+      .setHTML(facilityPopupHTML(p))
       .addTo(map);
   });
 }
 
+// ── Color Expressions ─────────────────────────────────────────────────
 function lisaColorExpr() {
-  return [
-    'match', ['get', 'lisa_mismatch_index_label'],
-    'HH', LISA_COLORS.HH,
-    'LL', LISA_COLORS.LL,
-    'HL', LISA_COLORS.HL,
-    'LH', LISA_COLORS.LH,
-    LISA_COLORS.ns,
-  ];
+  return ['match', ['get', 'lisa_mismatch_index_label'],
+    'HH', LISA_COLORS.HH, 'LL', LISA_COLORS.LL,
+    'HL', LISA_COLORS.HL, 'LH', LISA_COLORS.LH, LISA_COLORS.ns];
 }
 
 function resourceColorExpr() {
-  return [
-    'match', ['get', 'resource_group'],
-    'food', RESOURCE_COLORS.food,
-    'shelter', RESOURCE_COLORS.shelter,
-    'outreach', RESOURCE_COLORS.outreach,
-    'legal', RESOURCE_COLORS.legal,
+  return ['match', ['get', 'resource_group'],
+    'food', RESOURCE_COLORS.food, 'shelter', RESOURCE_COLORS.shelter,
+    'outreach', RESOURCE_COLORS.outreach, 'legal', RESOURCE_COLORS.legal,
     'housing_support', RESOURCE_COLORS.housing_support,
     'behavioral_health', RESOURCE_COLORS.behavioral_health,
     'public_benefits', RESOURCE_COLORS.public_benefits,
-    'health', RESOURCE_COLORS.health,
-    RESOURCE_COLORS.other,
-  ];
+    'health', RESOURCE_COLORS.health, RESOURCE_COLORS.other];
 }
 
 function continuousExpr(varName) {
   const [lo, mid, hi] = CONT_STOPS[varName];
-  return [
-    'case',
-    ['==', ['get', varName], null], '#d0d0d0',
+  return ['case', ['==', ['get', varName], null], '#d0d0d0',
     ['interpolate', ['linear'], ['get', varName],
-      lo, 'rgb(43,140,190)',
-      mid, 'rgb(247,247,247)',
-      hi, 'rgb(227,74,51)',
-    ],
-  ];
+      lo, 'rgb(43,140,190)', mid, 'rgb(247,247,247)', hi, 'rgb(227,74,51)']];
 }
 
+// ── Facility Popup ────────────────────────────────────────────────────
+function facilityPopupHTML(p) {
+  const isAccess = p.is_access_resource === true || p.is_access_resource === 'true';
+  const category = RESOURCE_LABELS[p.resource_group] || labelize(p.resource_group || p.type || 'Unknown');
+  const badge = isAccess
+    ? '<span class="popup-badge access">Included in Access Score</span>'
+    : '<span class="popup-badge context">Context Reference</span>';
+  const details = [
+    p.address   ? `<div class="popup-row"><b>Address</b><span>${escape(p.address)}</span></div>` : '',
+    p.phone     ? `<div class="popup-row"><b>Phone</b><span>${escape(p.phone)}</span></div>` : '',
+    p.hours     ? `<div class="popup-row"><b>Hours</b><span>${escape(p.hours)}</span></div>` : '',
+    p.capacity  ? `<div class="popup-row"><b>Capacity</b><span>${escape(p.capacity)}</span></div>` : '',
+    p.website   ? `<div class="popup-row"><b>Website</b><a href="${escape(p.website)}" target="_blank" rel="noopener">Visit</a></div>` : '',
+  ].filter(Boolean).join('');
+  return `<div class="popup-inner">
+    <div class="popup-name">${escape(p.name || '(unnamed)')}</div>
+    <div class="popup-meta">${escape(p.county || '')} &middot; ${escape(category)}</div>
+    ${badge}
+    ${details}
+    ${p.short_description ? `<p class="popup-desc">${escape(p.short_description)}</p>` : ''}
+  </div>`;
+}
+
+// ── UI Wiring ─────────────────────────────────────────────────────────
 function wireUI() {
   wireWelcomePanel();
+  wireModeSwitch();
+  wireLayerControls();
+  wireSearch();
+  wireModals();
+  wireTour();
+  document.getElementById('factor-select').onchange = renderCorrelation;
+  document.getElementById('footer-methods')?.addEventListener('click', () => openModal('methods-modal'));
+  document.getElementById('footer-sources')?.addEventListener('click', () => openModal('sources-modal'));
+  document.getElementById('open-charts-btn')?.addEventListener('click', () => openModal('charts-modal'));
+}
 
+function wireModeSwitch() {
   document.querySelectorAll('.mode-switch button').forEach(btn => {
     btn.onclick = () => {
       if (btn.classList.contains('active')) return;
@@ -262,25 +348,19 @@ function wireUI() {
       renderCorrelation();
     };
   });
+}
 
+function wireLayerControls() {
   document.querySelectorAll('input[name=layer]').forEach(r => {
     r.onchange = (e) => {
-      layerKey = e.target.value;
-      map.setPaintProperty(
-        'tract-fill',
-        'fill-color',
-        layerKey === 'lisa' ? lisaColorExpr() : continuousExpr(layerKey),
-      );
-      renderLegend();
+      setMapLayer(e.target.value);
     };
   });
-
   document.getElementById('facilities-toggle').onchange = (e) => {
     const vis = e.target.checked ? 'visible' : 'none';
     map.setLayoutProperty('facilities-halo', 'visibility', vis);
     map.setLayoutProperty('facilities', 'visibility', vis);
   };
-
   document.getElementById('districts-toggle').onchange = (e) => {
     const vis = e.target.checked ? 'visible' : 'none';
     map.setLayoutProperty('districts-fill', 'visibility', vis);
@@ -288,96 +368,246 @@ function wireUI() {
     map.setPaintProperty('tract-fill', 'fill-opacity', e.target.checked ? 0.25 : 0.7);
     renderLegend();
   };
-
-  document.getElementById('factor-select').onchange = renderCorrelation;
 }
 
+// Sets map layer + syncs radio UI + updates findings
+function setMapLayer(key) {
+  layerKey = key;
+  map.setPaintProperty('tract-fill', 'fill-color', key === 'lisa' ? lisaColorExpr() : continuousExpr(key));
+  const radio = document.querySelector(`input[name=layer][value="${key}"]`);
+  if (radio) radio.checked = true;
+  renderLegend();
+  renderKeyFindings(key);
+}
+
+// ── Welcome Panel ─────────────────────────────────────────────────────
 function wireWelcomePanel() {
   const panel = document.getElementById('welcome-panel');
-  const close = document.getElementById('welcome-close');
-  const start = document.getElementById('welcome-start');
-  const open = document.getElementById('welcome-open');
   if (!panel) return;
-
   const hide = () => {
     panel.classList.add('hidden');
     try { localStorage.setItem('longislandWelcomeDismissed', 'true'); } catch (_) {}
   };
-  const show = () => panel.classList.remove('hidden');
-
-  close.onclick = hide;
-  start.onclick = hide;
-  open.onclick = show;
-  panel.addEventListener('click', (e) => {
-    if (e.target === panel) hide();
-  });
+  document.getElementById('welcome-close').onclick = hide;
+  document.getElementById('welcome-start').onclick = hide;
+  document.getElementById('welcome-open').onclick = () => panel.classList.remove('hidden');
+  document.getElementById('welcome-tour').onclick = () => { hide(); startTour(); };
+  document.getElementById('welcome-methods').onclick = () => { hide(); openModal('methods-modal'); };
+  document.getElementById('welcome-sources').onclick = () => { hide(); openModal('sources-modal'); };
+  panel.addEventListener('click', (e) => { if (e.target === panel) hide(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !panel.classList.contains('hidden')) hide();
   });
-
   try {
-    if (localStorage.getItem('longislandWelcomeDismissed') === 'true') {
-      panel.classList.add('hidden');
-    }
+    if (localStorage.getItem('longislandWelcomeDismissed') === 'true') panel.classList.add('hidden');
   } catch (_) {}
 }
 
 function renderWelcomePanel() {
   const tractCount = tractsData.drive?.features?.length || 0;
   const resourceCount = facilitiesData?.features?.length || 0;
-  const districtCount = districtsData?.features?.length || 0;
+  const accessCount = (facilitiesData?.features || []).filter(
+    f => f.properties.is_access_resource === true || f.properties.is_access_resource === 'true'
+  ).length;
   document.getElementById('welcome-tracts').textContent = tractCount.toLocaleString();
   document.getElementById('welcome-resources').textContent = resourceCount.toLocaleString();
-  document.getElementById('welcome-districts').textContent = districtCount.toLocaleString();
-  document.getElementById('welcome-drive').textContent = welcomeModeText('drive');
-  document.getElementById('welcome-walk').textContent = welcomeModeText('walk');
+  document.getElementById('welcome-access-resources').textContent = accessCount.toLocaleString();
 }
 
-function welcomeModeText(modeKey) {
-  const gate = diagnostics[modeKey].validation_gate;
-  const counts = diagnostics[modeKey].lisa_counts.mismatch_index || {};
-  const clusterCount = counts.HH || 0;
-  if (gate.verdict === 'mismatch-story-strong') {
-    return `${clusterCount} high-need / low-access clusters`;
-  }
-  if (gate.verdict === 'inconclusive') {
-    return `${clusterCount} clusters, weaker global pattern`;
-  }
-  return `${clusterCount} clusters; resources broadly follow need`;
+// ── Key Findings ──────────────────────────────────────────────────────
+function renderKeyFindings(key) {
+  const el = document.getElementById('findings-body');
+  if (!el) return;
+  const data = LAYER_FINDINGS[key] || LAYER_FINDINGS.lisa;
+  el.innerHTML = `
+    <div class="findings-question">${escape(data.question)}</div>
+    <ul class="findings-list">
+      ${data.findings.map(f => `<li>${escape(f)}</li>`).join('')}
+    </ul>
+    <div class="findings-takeaway">
+      <span class="findings-takeaway-label">Takeaway</span>
+      ${escape(data.takeaway)}
+    </div>`;
 }
 
+// ── Guided Tour ───────────────────────────────────────────────────────
+function wireTour() {
+  document.getElementById('open-tour-btn')?.addEventListener('click', startTour);
+  document.getElementById('tour-next')?.addEventListener('click', () => {
+    if (tourStep >= TOUR_STEPS.length - 1) exitTour();
+    else goToTourStep(tourStep + 1);
+  });
+  document.getElementById('tour-back')?.addEventListener('click', () => goToTourStep(tourStep - 1));
+  document.getElementById('tour-exit')?.addEventListener('click', exitTour);
+}
+
+function startTour() {
+  tourStep = 0;
+  document.getElementById('tour-overlay').classList.remove('hidden');
+  goToTourStep(0);
+}
+
+function goToTourStep(n) {
+  tourStep = Math.max(0, Math.min(n, TOUR_STEPS.length - 1));
+  const step = TOUR_STEPS[tourStep];
+
+  document.getElementById('tour-step-indicator').textContent = `Step ${tourStep + 1} of ${TOUR_STEPS.length}`;
+  document.getElementById('tour-question').textContent = step.question;
+  document.getElementById('tour-title').textContent = step.title;
+  document.getElementById('tour-body').textContent = step.body;
+
+  const insightEl = document.getElementById('tour-insight');
+  if (step.insight) { insightEl.textContent = step.insight; insightEl.classList.remove('hidden'); }
+  else insightEl.classList.add('hidden');
+
+  document.getElementById('tour-back').disabled = tourStep === 0;
+  document.getElementById('tour-next').textContent = tourStep === TOUR_STEPS.length - 1 ? 'Finish' : 'Next →';
+
+  setMapLayer(step.layer);
+  const facVis = step.facilities ? 'visible' : 'none';
+  map.setLayoutProperty('facilities-halo', 'visibility', facVis);
+  map.setLayoutProperty('facilities', 'visibility', facVis);
+  document.getElementById('facilities-toggle').checked = step.facilities;
+  map.easeTo({ center: LONG_ISLAND_CENTER, zoom: LONG_ISLAND_ZOOM, duration: 700 });
+}
+
+function exitTour() {
+  document.getElementById('tour-overlay').classList.add('hidden');
+}
+
+// ── Modals ────────────────────────────────────────────────────────────
+function wireModals() {
+  document.querySelectorAll('.modal-close, .modal-btn-close').forEach(btn => {
+    btn.addEventListener('click', () => closeModal(btn.closest('.modal-backdrop').id));
+  });
+  document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(backdrop.id); });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach(m => closeModal(m.id));
+    }
+  });
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('hidden');
+  if (id === 'charts-modal' && !chartsReady) {
+    chartsReady = true;
+    // Defer by one frame so the modal is painted before Chart.js reads canvas dimensions
+    requestAnimationFrame(() => renderCharts());
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id)?.classList.add('hidden');
+}
+
+// ── Search ────────────────────────────────────────────────────────────
+function wireSearch() {
+  const input = document.getElementById('resource-search');
+  const clearBtn = document.getElementById('search-clear');
+  const resultsEl = document.getElementById('search-results');
+  if (!input) return;
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    clearBtn.style.display = q ? '' : 'none';
+    if (q.length < 2) { resultsEl.classList.add('hidden'); resultsEl.innerHTML = ''; return; }
+    handleSearch(q);
+  });
+
+  clearBtn.addEventListener('click', () => {
+    input.value = '';
+    clearBtn.style.display = 'none';
+    resultsEl.classList.add('hidden');
+    resultsEl.innerHTML = '';
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-section')) resultsEl.classList.add('hidden');
+  });
+}
+
+function handleSearch(q) {
+  const resultsEl = document.getElementById('search-results');
+  const lower = q.toLowerCase();
+  const matches = (facilitiesData?.features || []).filter(f => {
+    const p = f.properties;
+    return (p.name || '').toLowerCase().includes(lower)
+      || (p.resource_group || '').toLowerCase().includes(lower)
+      || (p.type || '').toLowerCase().includes(lower)
+      || (p.address || '').toLowerCase().includes(lower)
+      || (p.county || '').toLowerCase().includes(lower);
+  }).slice(0, 8);
+
+  if (!matches.length) {
+    resultsEl.innerHTML = '<div class="search-empty">No results found.</div>';
+    resultsEl.classList.remove('hidden');
+    return;
+  }
+
+  resultsEl.innerHTML = matches.map((f, i) => {
+    const p = f.properties;
+    const coords = f.geometry.coordinates;
+    return `<button class="search-result-item" data-i="${i}" data-lng="${coords[0]}" data-lat="${coords[1]}">
+      <span class="search-dot" style="background:${RESOURCE_COLORS[p.resource_group] || RESOURCE_COLORS.other}"></span>
+      <span class="search-result-name">${escape(p.name || '(unnamed)')}</span>
+      <span class="search-result-cat">${escape(RESOURCE_LABELS[p.resource_group] || p.resource_group || '')}</span>
+    </button>`;
+  }).join('');
+  resultsEl.classList.remove('hidden');
+
+  resultsEl.querySelectorAll('.search-result-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const lng = parseFloat(btn.dataset.lng);
+      const lat = parseFloat(btn.dataset.lat);
+      const i = parseInt(btn.dataset.i);
+      map.flyTo({ center: [lng, lat], zoom: 13, duration: 800 });
+      new maplibregl.Popup({ offset: 10, maxWidth: '320px' })
+        .setLngLat([lng, lat])
+        .setHTML(facilityPopupHTML(matches[i].properties))
+        .addTo(map);
+      resultsEl.classList.add('hidden');
+    });
+  });
+}
+
+// ── Validation Gate ───────────────────────────────────────────────────
 function renderGate() {
   const g = diagnostics[mode].validation_gate;
   const verdictMap = {
-    'mismatch-story-weak': 'Resources follow need by this mode',
-    'mismatch-story-strong': 'Mismatch story has signal',
-    'inconclusive': 'No clear spatial relation',
+    'mismatch-story-weak': 'Resources broadly follow need',
+    'mismatch-story-strong': 'Significant mismatch pattern detected',
+    'inconclusive': 'No clear spatial relationship',
   };
   document.getElementById('gate-verdict').textContent = verdictMap[g.verdict] || g.verdict;
   document.getElementById('gate-text').textContent = g.interpretation;
 }
 
+// ── Legend ────────────────────────────────────────────────────────────
 function renderLegend() {
   const el = document.getElementById('legend-body');
   const districtsOn = document.getElementById('districts-toggle')?.checked;
   let html = '';
   if (districtsOn) {
     html += `
-      <div class="legend-row"><span><b>K-12 homeless students</b> <span class="muted">3-yr avg 2018-21</span></span></div>
+      <div class="legend-row"><span><b>K-12 homeless students</b> <span class="muted">3-yr avg 2018–21</span></span></div>
       <div class="gradient" style="background:linear-gradient(to right,
         rgb(255,255,204), rgb(254,217,118), rgb(253,141,60), rgb(240,59,32), rgb(128,0,38));"></div>
       <div class="gradient-labels"><span>0</span><span>50</span><span>150</span><span>400</span><span>1300+</span></div>
-      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    `;
+      <hr class="legend-hr">`;
   }
   if (layerKey === 'lisa') {
     const counts = diagnostics[mode].lisa_counts.mismatch_index || {};
     html += [
-      ['HH', 'high need / low access (cluster)'],
-      ['LL', 'low need / high access (cluster)'],
-      ['HL', 'outlier: high need, low-need neighbours'],
-      ['LH', 'outlier: low need, high-need neighbours'],
-      ['ns', 'not significant'],
+      ['HH', 'High need / Low access cluster'],
+      ['LL', 'Low need / High access cluster'],
+      ['HL', 'Outlier: high need, low-need neighbors'],
+      ['LH', 'Outlier: low need, high-need neighbors'],
+      ['ns', 'Not statistically significant'],
     ].map(([k, label]) => `
       <div class="legend-row">
         <span class="swatch" style="background:${LISA_COLORS[k]}"></span>
@@ -389,21 +619,19 @@ function renderLegend() {
     html += `
       <div class="legend-row"><span>${LAYER_LABELS[layerKey] || layerKey}</span></div>
       <div class="gradient"></div>
-      <div class="gradient-labels">
-        <span>${lo}</span><span>${mid}</span><span>${hi}</span>
-      </div>`;
+      <div class="gradient-labels"><span>${lo}</span><span>${mid}</span><span>${hi}</span></div>`;
   }
-  html += `
-    <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <div class="legend-row"><span><b>Resources</b> <span class="muted">larger dots enter access score</span></span></div>
+  html += `<hr class="legend-hr">
+    <div class="legend-row"><span><b>Resources</b> <span class="muted">larger dot = counted in access score</span></span></div>
     ${Object.entries(RESOURCE_COLORS).map(([k, color]) => `
       <div class="legend-row">
         <span class="swatch circle" style="background:${color}"></span>
-        <span>${labelize(k)}</span>
+        <span>${escape(RESOURCE_LABELS[k] || labelize(k))}</span>
       </div>`).join('')}`;
   el.innerHTML = html;
 }
 
+// ── Correlation Chart ─────────────────────────────────────────────────
 function renderCorrelation() {
   const svg = document.getElementById('corr-chart');
   const stat = document.getElementById('corr-stat');
@@ -411,49 +639,37 @@ function renderCorrelation() {
   const factor = document.getElementById('factor-select').value;
   const label = FACTOR_LABELS[factor] || factor;
   const rows = (tractsData[mode]?.features || [])
-    .map(f => ({
-      x: Number(f.properties[factor]),
-      y: Number(f.properties.access_index),
-    }))
+    .map(f => ({ x: Number(f.properties[factor]), y: Number(f.properties.access_index) }))
     .filter(d => Number.isFinite(d.x) && Number.isFinite(d.y));
 
   if (!rows.length) {
-    stat.textContent = 'No tract data';
+    stat.textContent = 'No data';
     note.textContent = 'This comparison is unavailable for the selected mode.';
     svg.innerHTML = '';
     return;
   }
 
-  const w = 304;
-  const h = 190;
-  const m = { top: 12, right: 10, bottom: 34, left: 34 };
+  const w = 304, h = 190, m = { top: 12, right: 10, bottom: 34, left: 34 };
   const xVals = rows.map(d => d.x);
-  const yVals = rows.map(d => d.y);
-  let xMin = Math.min(...xVals);
-  let xMax = Math.max(...xVals);
-  if (xMin === xMax) {
-    xMin -= 1;
-    xMax += 1;
-  }
-  const yMin = 0;
-  const yMax = Math.max(100, Math.max(...yVals));
+  let xMin = Math.min(...xVals), xMax = Math.max(...xVals);
+  if (xMin === xMax) { xMin -= 1; xMax += 1; }
+  const yMin = 0, yMax = Math.max(100, Math.max(...rows.map(d => d.y)));
   const sx = x => m.left + ((x - xMin) / (xMax - xMin)) * (w - m.left - m.right);
   const sy = y => h - m.bottom - ((y - yMin) / (yMax - yMin)) * (h - m.top - m.bottom);
   const r = pearson(rows);
   const fit = linearFit(rows);
   const yA = clamp(fit.intercept + fit.slope * xMin, yMin, yMax);
   const yB = clamp(fit.intercept + fit.slope * xMax, yMin, yMax);
-  const pointStep = Math.max(1, Math.ceil(rows.length / 500));
-  const points = rows
-    .filter((_, i) => i % pointStep === 0)
+  const step = Math.max(1, Math.ceil(rows.length / 500));
+  const points = rows.filter((_, i) => i % step === 0)
     .map(d => `<circle class="corr-point" cx="${sx(d.x).toFixed(1)}" cy="${sy(d.y).toFixed(1)}" r="2.1"></circle>`)
     .join('');
 
-  stat.textContent = `Access index vs ${label}: r = ${r.toFixed(2)} · n = ${rows.length}`;
+  stat.textContent = `Resource Access Index vs ${label}: r = ${r.toFixed(2)} · n = ${rows.length}`;
   note.textContent = correlationNote(factor, r);
   svg.innerHTML = `
-    <title id="corr-title">Access index compared with ${escape(label)}</title>
-    <desc id="corr-desc">Scatter plot of ${rows.length} longisland census tracts. Y axis is access index from zero to one hundred. X axis is ${escape(label)}.</desc>
+    <title id="corr-title">Resource Access Index vs ${escape(label)}</title>
+    <desc id="corr-desc">Scatter of ${rows.length} tracts. Y: Resource Access Index 0–100. X: ${escape(label)}.</desc>
     <line class="corr-grid" x1="${m.left}" x2="${w - m.right}" y1="${sy(50)}" y2="${sy(50)}"></line>
     <line class="corr-axis" x1="${m.left}" x2="${m.left}" y1="${m.top}" y2="${h - m.bottom}"></line>
     <line class="corr-axis" x1="${m.left}" x2="${w - m.right}" y1="${h - m.bottom}" y2="${h - m.bottom}"></line>
@@ -463,36 +679,220 @@ function renderCorrelation() {
     <text class="corr-label" x="${w - m.right}" y="${h - 8}" text-anchor="end">${escape(formatFactor(factor, xMax))}</text>
     <text class="corr-label" x="4" y="${sy(100) + 3}">100</text>
     <text class="corr-label" x="8" y="${sy(0)}">0</text>
-    <text class="corr-label" x="${w - m.right}" y="${m.top + 9}" text-anchor="end">Access index</text>
-  `;
+    <text class="corr-label" x="${w - m.right}" y="${m.top + 9}" text-anchor="end">Access index</text>`;
 }
 
+// ── Tract Detail Panel ────────────────────────────────────────────────
 function showTractDetail(feat) {
+  selectedTractProps = feat.properties;
   const p = feat.properties;
-  const body = document.getElementById('detail-body');
   document.getElementById('tract-detail').classList.remove('empty');
-  body.innerHTML = `
+
+  const lisaColor = LISA_COLORS[p.lisa_mismatch_index_label] || '#999';
+  const lisaLong = {
+    HH: 'High need / Low access cluster',
+    LL: 'Low need / High access cluster',
+    HL: 'Outlier: high need, low-need neighbors',
+    LH: 'Outlier: low need, high-need neighbors',
+    ns: 'Not statistically significant',
+  }[p.lisa_mismatch_index_label] || p.lisa_mismatch_index_label || '—';
+
+  const mx = +p.mismatch_index;
+  let interpretation = '';
+  if (!isNaN(mx)) {
+    if (mx > 1) interpretation = 'High need relative to access — a potential priority for investment or outreach.';
+    else if (mx > 0.3) interpretation = 'Moderate need-access gap in this tract.';
+    else if (mx < -1) interpretation = 'Resource access exceeds measured need in this area.';
+    else interpretation = 'Near-average alignment between need and access.';
+  }
+
+  const nearest = nearestResources(feat, 3);
+  const nearestHTML = nearest.length ? `
+    <h4>Nearest resources</h4>
+    ${nearest.map(r => `
+      <div class="nearest-row">
+        <span class="swatch circle" style="background:${RESOURCE_COLORS[r.resource_group] || RESOURCE_COLORS.other}"></span>
+        <span>${escape(r.name || '(unnamed)')} <span class="muted">${r.distKm.toFixed(1)} km</span></span>
+      </div>`).join('')}` : '';
+
+  document.getElementById('detail-body').innerHTML = `
+    <div class="tract-header">
+      <div class="tract-name">${escape(p.county_name || '—')} — Tract ${escape(p.GEOID || '—')}</div>
+      <span class="lisa-badge" style="background:${lisaColor};color:#fff">${escape(p.lisa_mismatch_index_label || 'ns')}</span>
+    </div>
+    <p class="tract-lisa-long muted">${escape(lisaLong)}</p>
+    ${interpretation ? `<div class="insight-card">${escape(interpretation)}</div>` : ''}
     <table>
-      <tr><td>County</td><td>${escape(p.county_name)}</td></tr>
-      <tr><td>GEOID</td><td>${escape(p.GEOID)}</td></tr>
-      <tr><td>LISA (mismatch)</td><td><strong style="color:${LISA_COLORS[p.lisa_mismatch_index_label] || '#000'}">${p.lisa_mismatch_index_label}</strong></td></tr>
-      <tr><td>Mismatch percentile</td><td>${number(p.mismatch_pct, 0)}</td></tr>
-      <tr><td>Mismatch index</td><td>${number(p.mismatch_index)}</td></tr>
-      <tr><td>Need score</td><td>${number(p.need_score)}</td></tr>
-      <tr><td>Access index</td><td>${number(p.access_index, 0)}</td></tr>
-      <tr><td>Raw access score</td><td>${number(p.access_score, 4)}</td></tr>
+      <tr><td>Social Need Score</td><td>${number(p.need_score)}</td></tr>
+      <tr><td>Resource Access Index</td><td>${number(p.access_index, 0)} / 100</td></tr>
+      <tr><td>Mismatch Index</td><td>${number(p.mismatch_index)}</td></tr>
+      <tr><td>Mismatch Percentile</td><td>${number(p.mismatch_pct, 0)}</td></tr>
     </table>
-    <h3>ACS context</h3>
+    <h4>Socioeconomic context</h4>
     <table>
-      <tr><td>Poverty rate</td><td>${percent(p.poverty_rate)}</td></tr>
-      <tr><td>Rent burden (>=30%)</td><td>${percent(p.rent_burden_rate)}</td></tr>
-      <tr><td>Renter share</td><td>${percent(p.renter_share)}</td></tr>
-      <tr><td>Median HH income</td><td>${p.median_hh_inc ? '$' + (+p.median_hh_inc).toLocaleString() : '—'}</td></tr>
-      <tr><td>Total population</td><td>${p.pop_total ? (+p.pop_total).toLocaleString() : '—'}</td></tr>
+      <tr><td>Poverty Rate</td><td>${percent(p.poverty_rate)}</td></tr>
+      <tr><td>Rent Burden (≥30%)</td><td>${percent(p.rent_burden_rate)}</td></tr>
+      <tr><td>Renter Share</td><td>${percent(p.renter_share)}</td></tr>
+      <tr><td>Median HH Income</td><td>${p.median_hh_inc ? '$' + (+p.median_hh_inc).toLocaleString() : '—'}</td></tr>
+      <tr><td>Total Population</td><td>${p.pop_total ? (+p.pop_total).toLocaleString() : '—'}</td></tr>
     </table>
-  `;
+    ${nearestHTML}
+    <div class="tract-export-row">
+      <button class="btn btn-ghost btn-sm" id="export-json-btn">Download JSON</button>
+      <button class="btn btn-ghost btn-sm" id="copy-summary-btn">Copy Summary</button>
+    </div>`;
+
+  document.getElementById('export-json-btn')?.addEventListener('click', () => exportTractJSON(p));
+  document.getElementById('copy-summary-btn')?.addEventListener('click', () => copyTractSummary(p));
 }
 
+// ── Nearest Resources ─────────────────────────────────────────────────
+function featureCentroid(feat) {
+  try {
+    const coords = feat.geometry.coordinates[0];
+    const lng = coords.reduce((s, c) => s + c[0], 0) / coords.length;
+    const lat = coords.reduce((s, c) => s + c[1], 0) / coords.length;
+    return [lng, lat];
+  } catch (_) { return null; }
+}
+
+function haversine(lng1, lat1, lng2, lat2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function nearestResources(tractFeat, n = 3) {
+  const center = featureCentroid(tractFeat);
+  if (!center || !facilitiesData) return [];
+  return (facilitiesData.features || [])
+    .map(f => {
+      const [lng, lat] = f.geometry.coordinates;
+      return { ...f.properties, distKm: haversine(center[0], center[1], lng, lat) };
+    })
+    .sort((a, b) => a.distKm - b.distKm)
+    .slice(0, n);
+}
+
+// ── Charts (Phase 6) ──────────────────────────────────────────────────
+function renderCharts() {
+  if (!window.Chart) return;
+
+  // Resource count by category
+  const counts = {};
+  (facilitiesData?.features || []).forEach(f => {
+    const g = f.properties.resource_group || 'other';
+    counts[g] = (counts[g] || 0) + 1;
+  });
+  const catKeys = Object.keys(counts);
+  new window.Chart(document.getElementById('chart-resources'), {
+    type: 'bar',
+    data: {
+      labels: catKeys.map(k => RESOURCE_LABELS[k] || labelize(k)),
+      datasets: [{ data: catKeys.map(k => counts[k]), backgroundColor: catKeys.map(k => RESOURCE_COLORS[k] || RESOURCE_COLORS.other), borderRadius: 3 }],
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } }, responsive: true },
+  });
+
+  // LISA cluster counts
+  const lisaCounts = diagnostics.drive?.lisa_counts?.mismatch_index || {};
+  const lisaKeys = ['HH', 'LL', 'HL', 'LH', 'ns'];
+  new window.Chart(document.getElementById('chart-lisa'), {
+    type: 'bar',
+    data: {
+      labels: lisaKeys,
+      datasets: [{ data: lisaKeys.map(k => lisaCounts[k] || 0), backgroundColor: lisaKeys.map(k => LISA_COLORS[k]), borderRadius: 3 }],
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } }, responsive: true },
+  });
+
+  // Need vs Access scatter
+  const rows = (tractsData.drive?.features || [])
+    .map(f => ({ x: +f.properties.need_score, y: +f.properties.access_index }))
+    .filter(d => Number.isFinite(d.x) && Number.isFinite(d.y));
+  const sampleStep = Math.max(1, Math.ceil(rows.length / 300));
+  new window.Chart(document.getElementById('chart-scatter'), {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        data: rows.filter((_, i) => i % sampleStep === 0),
+        backgroundColor: 'rgba(15,98,254,0.22)', pointRadius: 3,
+      }],
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { title: { display: true, text: 'Social Need Score' } },
+        y: { min: 0, max: 100, title: { display: true, text: 'Resource Access Index' } },
+      },
+      responsive: true,
+    },
+  });
+
+  // Mismatch distribution histogram
+  const mVals = (tractsData.drive?.features || [])
+    .map(f => +f.properties.mismatch_index).filter(Number.isFinite);
+  const binEdges = Array.from({ length: 13 }, (_, i) => -3 + i * 0.5);
+  const binCounts = new Array(binEdges.length - 1).fill(0);
+  mVals.forEach(v => {
+    const idx = Math.floor((v + 3) / 0.5);
+    if (idx >= 0 && idx < binCounts.length) binCounts[idx]++;
+  });
+  new window.Chart(document.getElementById('chart-mismatch'), {
+    type: 'bar',
+    data: {
+      labels: binEdges.slice(0, -1).map(b => b.toFixed(1)),
+      datasets: [{
+        data: binCounts,
+        backgroundColor: binEdges.slice(0, -1).map(b => b >= 0 ? 'rgba(227,74,51,0.7)' : 'rgba(43,140,190,0.7)'),
+        borderRadius: 2, barPercentage: 1, categoryPercentage: 1,
+      }],
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { title: { display: true, text: 'Mismatch Index' } },
+        y: { title: { display: true, text: 'Number of tracts' } },
+      },
+      responsive: true,
+    },
+  });
+}
+
+// ── Export ────────────────────────────────────────────────────────────
+function exportTractJSON(p) {
+  const blob = new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `tract_${p.GEOID || 'unknown'}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function copyTractSummary(p) {
+  const text = [
+    `Census Tract: ${p.GEOID || 'N/A'} (${p.county_name || 'N/A'})`,
+    `LISA Cluster: ${p.lisa_mismatch_index_label || 'N/A'}`,
+    `Social Need Score: ${number(p.need_score)}`,
+    `Resource Access Index: ${number(p.access_index, 0)}/100`,
+    `Mismatch Index: ${number(p.mismatch_index)}`,
+    `Poverty Rate: ${percent(p.poverty_rate)}`,
+    `Rent Burden (≥30%): ${percent(p.rent_burden_rate)}`,
+    `Renter Share: ${percent(p.renter_share)}`,
+    `Median HH Income: ${p.median_hh_inc ? '$' + (+p.median_hh_inc).toLocaleString() : 'N/A'}`,
+    `Total Population: ${p.pop_total ? (+p.pop_total).toLocaleString() : 'N/A'}`,
+  ].join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-summary-btn');
+    if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy Summary'; }, 2000); }
+  }).catch(() => {});
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────
 function percent(x, d = 1) {
   return (x == null || isNaN(x)) ? '—' : (x * 100).toFixed(d) + '%';
 }
@@ -505,15 +905,10 @@ function pearson(rows) {
   const n = rows.length;
   const mx = rows.reduce((a, d) => a + d.x, 0) / n;
   const my = rows.reduce((a, d) => a + d.y, 0) / n;
-  let num = 0;
-  let dx = 0;
-  let dy = 0;
+  let num = 0, dx = 0, dy = 0;
   rows.forEach(d => {
-    const vx = d.x - mx;
-    const vy = d.y - my;
-    num += vx * vy;
-    dx += vx * vx;
-    dy += vy * vy;
+    const vx = d.x - mx, vy = d.y - my;
+    num += vx * vy; dx += vx * vx; dy += vy * vy;
   });
   return dx && dy ? num / Math.sqrt(dx * dy) : 0;
 }
@@ -522,54 +917,35 @@ function linearFit(rows) {
   const n = rows.length;
   const mx = rows.reduce((a, d) => a + d.x, 0) / n;
   const my = rows.reduce((a, d) => a + d.y, 0) / n;
-  let num = 0;
-  let den = 0;
-  rows.forEach(d => {
-    num += (d.x - mx) * (d.y - my);
-    den += (d.x - mx) ** 2;
-  });
+  let num = 0, den = 0;
+  rows.forEach(d => { num += (d.x - mx) * (d.y - my); den += (d.x - mx) ** 2; });
   const slope = den ? num / den : 0;
   return { slope, intercept: my - slope * mx };
 }
 
 function correlationNote(factor, r) {
-  if (factor === 'mismatch_index') {
-    return 'Critical check: mismatch already includes access, so a negative relationship is expected. Use this as a sanity check, not as independent proof.';
-  }
-  if (Math.abs(r) < 0.15) {
-    return 'Critical reading: weak correlation. Resource access is not strongly aligned with this factor, so local gaps deserve closer review.';
-  }
-  if (r > 0) {
-    return 'Critical reading: access rises with this factor, but the relationship is not enough by itself; clusters and outliers still show where optimization matters.';
-  }
-  return 'Critical reading: higher need appears associated with lower access. That supports a stronger social-responsibility critique.';
+  if (factor === 'mismatch_index') return 'Expected: mismatch incorporates access, so a negative correlation is a consistency check rather than new evidence.';
+  if (Math.abs(r) < 0.15) return 'Weak correlation: resource access is not strongly aligned with this factor across Long Island tracts.';
+  if (r > 0) return 'Access rises with this factor, but outliers and spatial clusters show where the system still falls short.';
+  return 'Higher need is associated with lower access — supporting the core research finding.';
 }
 
 function formatFactor(factor, x) {
   return PERCENT_FACTORS.has(factor) ? percent(x, 0) : number(x, 1);
 }
 
-function clamp(x, lo, hi) {
-  return Math.max(lo, Math.min(hi, x));
-}
-
-function labelize(s) {
-  return s.replaceAll('_', ' ');
-}
-
+function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+function labelize(s) { return s.replaceAll('_', ' '); }
 function escape(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[c]));
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// ── Bootstrap ─────────────────────────────────────────────────────────
 (async () => {
   initMap();
   const dataReady = loadAll();
-  const mapReady = new Promise(res => {
-    if (map.loaded()) res();
-    else map.once('load', res);
-  });
+  const mapReady = new Promise(res => { if (map.loaded()) res(); else map.once('load', res); });
   await Promise.all([dataReady, mapReady]);
   addAllLayers();
   wireUI();
@@ -577,4 +953,5 @@ function escape(s) {
   renderLegend();
   renderCorrelation();
   renderWelcomePanel();
+  renderKeyFindings(layerKey);
 })();
