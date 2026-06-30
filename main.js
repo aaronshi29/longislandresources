@@ -21,6 +21,19 @@ const RESOURCE_LABELS = {
   public_benefits: 'Public Benefits', health: 'Health / Medical', other: 'Other',
 };
 
+// 24×24 SVG path data for each resource category icon (filled white)
+const ICON_SVGS = {
+  shelter:          '<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>',
+  food:             '<path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/>',
+  health:           '<path d="M19 11h-6V5h-2v6H5v2h6v6h2v-6h6z"/>',
+  legal:            '<path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5z"/>',
+  housing_support:  '<path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/>',
+  behavioral_health:'<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>',
+  public_benefits:  '<path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>',
+  outreach:         '<path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>',
+  other:            '<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>',
+};
+
 const CONT_STOPS = {
   mismatch_index: [-2, 0, 2], need_score: [-2, 0, 2],
   access_index: [0, 50, 100], poverty_rate: [0, 0.1, 0.3],
@@ -185,7 +198,9 @@ function initMap() {
 }
 
 // ── Map Layers ────────────────────────────────────────────────────────
-function addAllLayers() {
+async function addAllLayers() {
+  await loadResourceIcons();
+
   map.addSource('tracts', { type: 'geojson', data: tractsData[mode] });
   map.addSource('facilities', { type: 'geojson', data: facilitiesData });
   map.addSource('districts', { type: 'geojson', data: districtsData });
@@ -220,25 +235,30 @@ function addAllLayers() {
     layout: { visibility: 'none' },
     paint: { 'line-color': '#222', 'line-width': 0.6, 'line-opacity': 0.7 },
   });
+  // Symbol layer: icon per resource category, size scales with zoom and access status
   map.addLayer({
-    id: 'facilities-halo', type: 'circle', source: 'facilities',
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'],
-        8, ['case', ['==', ['get', 'is_access_resource'], true], 6.5, 5],
-        13, ['case', ['==', ['get', 'is_access_resource'], true], 12, 8]],
-      'circle-color': '#ffffff', 'circle-opacity': 0.9,
+    id: 'facilities',
+    type: 'symbol',
+    source: 'facilities',
+    layout: {
+      'icon-image': ['match', ['get', 'resource_group'],
+        'food', 'icon-food',
+        'shelter', 'icon-shelter',
+        'outreach', 'icon-outreach',
+        'legal', 'icon-legal',
+        'housing_support', 'icon-housing_support',
+        'behavioral_health', 'icon-behavioral_health',
+        'public_benefits', 'icon-public_benefits',
+        'health', 'icon-health',
+        'icon-other'],
+      'icon-size': ['interpolate', ['linear'], ['zoom'],
+        8,  ['case', ['==', ['get', 'is_access_resource'], true], 0.52, 0.36],
+        13, ['case', ['==', ['get', 'is_access_resource'], true], 0.90, 0.64]],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
     },
-  });
-  map.addLayer({
-    id: 'facilities', type: 'circle', source: 'facilities',
     paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'],
-        8, ['case', ['==', ['get', 'is_access_resource'], true], 4.8, 3.5],
-        13, ['case', ['==', ['get', 'is_access_resource'], true], 9, 6]],
-      'circle-color': resourceColorExpr(),
-      'circle-opacity': ['case', ['==', ['get', 'is_access_resource'], true], 0.96, 0.75],
-      'circle-stroke-width': ['case', ['==', ['get', 'is_access_resource'], true], 1.4, 1],
-      'circle-stroke-color': '#1f2937',
+      'icon-opacity': ['case', ['==', ['get', 'is_access_resource'], true], 1.0, 0.72],
     },
   });
 
@@ -267,11 +287,13 @@ function addAllLayers() {
 
   map.on('click', 'facilities', (e) => {
     const p = e.features[0].properties;
-    new maplibregl.Popup({ offset: 10, maxWidth: '320px' })
+    new maplibregl.Popup({ offset: 14, maxWidth: '320px' })
       .setLngLat(e.features[0].geometry.coordinates)
       .setHTML(facilityPopupHTML(p))
       .addTo(map);
   });
+  map.on('mouseenter', 'facilities', () => { map.getCanvas().style.cursor = 'pointer'; });
+  map.on('mouseleave', 'facilities', () => { map.getCanvas().style.cursor = ''; });
 }
 
 // ── Color Expressions ─────────────────────────────────────────────────
@@ -358,7 +380,6 @@ function wireLayerControls() {
   });
   document.getElementById('facilities-toggle').onchange = (e) => {
     const vis = e.target.checked ? 'visible' : 'none';
-    map.setLayoutProperty('facilities-halo', 'visibility', vis);
     map.setLayoutProperty('facilities', 'visibility', vis);
   };
   document.getElementById('districts-toggle').onchange = (e) => {
@@ -465,7 +486,6 @@ function goToTourStep(n) {
 
   setMapLayer(step.layer);
   const facVis = step.facilities ? 'visible' : 'none';
-  map.setLayoutProperty('facilities-halo', 'visibility', facVis);
   map.setLayoutProperty('facilities', 'visibility', facVis);
   document.getElementById('facilities-toggle').checked = step.facilities;
   map.easeTo({ center: LONG_ISLAND_CENTER, zoom: LONG_ISLAND_ZOOM, duration: 700 });
@@ -555,7 +575,7 @@ function handleSearch(q) {
     const p = f.properties;
     const coords = f.geometry.coordinates;
     return `<button class="search-result-item" data-i="${i}" data-lng="${coords[0]}" data-lat="${coords[1]}">
-      <span class="search-dot" style="background:${RESOURCE_COLORS[p.resource_group] || RESOURCE_COLORS.other}"></span>
+      ${resourceLegendIcon(p.resource_group)}
       <span class="search-result-name">${escape(p.name || '(unnamed)')}</span>
       <span class="search-result-cat">${escape(RESOURCE_LABELS[p.resource_group] || p.resource_group || '')}</span>
     </button>`;
@@ -624,10 +644,10 @@ function renderLegend() {
       <div class="gradient-labels"><span>${lo}</span><span>${mid}</span><span>${hi}</span></div>`;
   }
   html += `<hr class="legend-hr">
-    <div class="legend-row"><span><b>Resources</b> <span class="muted">larger dot = counted in access score</span></span></div>
+    <div class="legend-row"><span><b>Resources</b> <span class="muted">larger icon = counted in access score</span></span></div>
     ${Object.entries(RESOURCE_COLORS).map(([k, color]) => `
       <div class="legend-row">
-        <span class="swatch circle" style="background:${color}"></span>
+        ${resourceLegendIcon(k, color)}
         <span>${escape(RESOURCE_LABELS[k] || labelize(k))}</span>
       </div>`).join('')}`;
   el.innerHTML = html;
@@ -713,7 +733,7 @@ function showTractDetail(feat) {
     <h4>Nearest resources</h4>
     ${nearest.map(r => `
       <div class="nearest-row">
-        <span class="swatch circle" style="background:${RESOURCE_COLORS[r.resource_group] || RESOURCE_COLORS.other}"></span>
+        ${resourceLegendIcon(r.resource_group)}
         <span>${escape(r.name || '(unnamed)')} <span class="muted">${r.distKm.toFixed(1)} km</span></span>
       </div>`).join('')}` : '';
 
@@ -938,6 +958,68 @@ function formatFactor(factor, x) {
 
 function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
 function labelize(s) { return s.replaceAll('_', ' '); }
+
+// ── Resource Icon Helpers ─────────────────────────────────────────────
+function buildIconSVG(iconContent, bgColor, size = 40) {
+  const r = size / 2 - 1;
+  const cx = size / 2;
+  // icon paths are 24×24; scale+translate to center them in the canvas
+  const iconPx = size * 0.56;
+  const offset = (size - iconPx) / 2;
+  const scale = iconPx / 24;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
+    `<circle cx="${cx}" cy="${cx}" r="${r}" fill="white"/>` +
+    `<circle cx="${cx}" cy="${cx}" r="${r - 2.5}" fill="${bgColor}"/>` +
+    `<g transform="translate(${offset.toFixed(2)},${offset.toFixed(2)}) scale(${scale.toFixed(4)})" fill="white">` +
+    iconContent +
+    `</g></svg>`;
+}
+
+function resourceLegendIcon(group, color) {
+  const bgColor = color || RESOURCE_COLORS[group] || RESOURCE_COLORS.other;
+  const path = ICON_SVGS[group] || ICON_SVGS.other;
+  const size = 20;
+  const r = size / 2 - 1;
+  const cx = size / 2;
+  const iconPx = size * 0.56;
+  const offset = (size - iconPx) / 2;
+  const scale = iconPx / 24;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0">` +
+    `<circle cx="${cx}" cy="${cx}" r="${r}" fill="white"/>` +
+    `<circle cx="${cx}" cy="${cx}" r="${r - 1.5}" fill="${bgColor}"/>` +
+    `<g transform="translate(${offset.toFixed(2)},${offset.toFixed(2)}) scale(${scale.toFixed(4)})" fill="white">` +
+    path +
+    `</g></svg>`;
+}
+
+async function loadResourceIcons() {
+  const size = 40;
+  const promises = Object.entries(RESOURCE_COLORS).map(([group, color]) =>
+    new Promise((resolve) => {
+      const svg = buildIconSVG(ICON_SVGS[group] || ICON_SVGS.other, color, size);
+      const blob = new Blob([svg], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image(size, size);
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        try {
+          if (!map.hasImage(`icon-${group}`)) {
+            map.addImage(`icon-${group}`, ctx.getImageData(0, 0, size, size));
+          }
+        } catch (_) {}
+        resolve();
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+      img.src = url;
+    })
+  );
+  await Promise.all(promises);
+}
+
 function escape(s) {
   return String(s ?? '').replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -949,7 +1031,7 @@ function escape(s) {
   const dataReady = loadAll();
   const mapReady = new Promise(res => { if (map.loaded()) res(); else map.once('load', res); });
   await Promise.all([dataReady, mapReady]);
-  addAllLayers();
+  await addAllLayers();
   wireUI();
   renderGate();
   renderLegend();
