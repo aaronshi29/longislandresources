@@ -63,14 +63,12 @@ html, body {
 
 .welcome-card {
   position: relative;
-  width: min(740px, 100%);
-  max-height: calc(100vh - 56px);
-  overflow-y: auto;
+  width: min(580px, 100%);
   border: 1px solid rgba(17,17,17,0.12);
   border-radius: 12px;
   background: #fff;
   box-shadow: var(--shadow-lg);
-  padding: 32px;
+  padding: 36px 40px 32px;
 }
 
 #welcome-close {
@@ -116,48 +114,20 @@ html, body {
 }
 .stat-card span { display: block; margin-top: 6px; color: var(--fg-muted); font-size: 11px; line-height: 1.35; }
 
-/* Thesis callout */
-.welcome-thesis {
+/* Core message callout (welcome + about) */
+.welcome-core-message {
   background: var(--bg-alt2); border-left: 4px solid var(--accent);
   border-radius: 0 var(--radius) var(--radius) 0;
-  padding: 12px 16px; margin: 0 0 20px;
-  font-size: 13px; line-height: 1.6; color: #1e2a3a;
+  padding: 14px 18px; margin: 18px 0 24px;
+  font-size: 14px; line-height: 1.65; color: #1e2a3a;
 }
-.welcome-thesis strong {
-  display: block; font-size: 10px; text-transform: uppercase;
-  letter-spacing: 0.07em; color: var(--accent); margin-bottom: 5px;
+.welcome-core-message strong {
+  display: block; font-size: 15px; font-weight: 700;
+  color: var(--fg); margin-bottom: 6px;
 }
-
-/* 2×2 metric grid */
-.welcome-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
-.welcome-grid-item {
-  border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 12px 14px; background: var(--bg-alt);
-}
-.welcome-grid-label { font-size: 12px; font-weight: 600; color: var(--fg); margin-bottom: 5px; }
-.welcome-grid-item p { margin: 0; color: var(--fg-muted); font-size: 12px; line-height: 1.55; }
-
-/* How-to collapsible */
-.welcome-howto {
-  margin-bottom: 18px; font-size: 13px;
-  border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
-}
-.welcome-howto summary {
-  font-weight: 600; cursor: pointer; padding: 10px 14px;
-  user-select: none; list-style: none; display: flex; align-items: center; gap: 6px;
-}
-.welcome-howto summary::before { content: '▸'; font-size: 11px; color: var(--fg-muted); transition: transform 0.15s; }
-.welcome-howto[open] summary::before { transform: rotate(90deg); }
-.welcome-howto ol { margin: 0; padding: 4px 14px 12px 32px; color: var(--fg-muted); line-height: 1.75; }
 
 /* Action buttons */
-.welcome-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-
-/* Disclaimer */
-.welcome-disclaimer {
-  margin: 0; color: var(--fg-muted); font-size: 11px; line-height: 1.55;
-  border-top: 1px solid var(--border); padding-top: 12px;
-}
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; }
 
 /* ── Button System ────────────────────────────────────────────────── */
 .btn {
@@ -168,6 +138,7 @@ html, body {
   white-space: nowrap; display: inline-flex; align-items: center;
 }
 .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.btn-lg { height: 44px; padding: 0 24px; font-size: 15px; font-weight: 600; }
 .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
 .btn-secondary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
@@ -449,6 +420,38 @@ section {
 .popup-row a { color: var(--accent); text-decoration: none; }
 .popup-desc { margin: 6px 0 0; font-size: 11px; color: var(--fg-muted); line-height: 1.5; }
 
+/* ── About Modal ──────────────────────────────────────────────────── */
+.about-core-message {
+  background: var(--bg-alt2); border-left: 4px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 14px 18px; margin: 0 0 6px;
+  font-size: 13px; line-height: 1.65; color: #1e2a3a;
+}
+.about-core-message strong { display: block; font-weight: 700; color: var(--fg); margin-bottom: 5px; }
+
+.about-flow {
+  display: flex; align-items: flex-start; gap: 0;
+  margin: 12px 0 6px; flex-wrap: wrap;
+}
+.about-flow-step {
+  flex: 1; min-width: 120px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px 12px 10px; background: var(--bg-alt); text-align: center;
+}
+.about-flow-arrow {
+  display: flex; align-items: center; padding: 0 6px;
+  font-size: 18px; color: var(--fg-muted); flex-shrink: 0; margin-top: 20px;
+}
+.about-flow-icon {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 8px;
+}
+.about-flow-label { font-size: 12px; font-weight: 600; color: var(--fg); margin-bottom: 5px; }
+.about-flow-desc { font-size: 11px; color: var(--fg-muted); line-height: 1.5; }
+
 /* ── Footer ───────────────────────────────────────────────────────── */
 footer { padding-top: 12px; border-top: 1px solid var(--border); margin-top: 8px; }
 .footer-link {
@@ -467,12 +470,12 @@ footer { padding-top: 12px; border-top: 1px solid var(--border); margin-top: 8px
   #app { grid-template-columns: 1fr; grid-template-rows: 58vh 42vh; }
   #panel { border-left: 0; border-top: 1px solid var(--border); }
   #welcome-panel { inset: 0; align-items: flex-start; padding: 14px; overflow-y: auto; }
-  .welcome-card { max-height: none; padding: 22px 18px; }
+  .welcome-card { padding: 24px 20px; }
   .welcome-card h2 { font-size: 24px; padding-right: 36px; }
-  .welcome-stats { grid-template-columns: 1fr 1fr; }
-  .welcome-grid { grid-template-columns: 1fr; }
   .welcome-actions { flex-direction: column; }
-  .btn { width: 100%; justify-content: center; }
+  .welcome-actions .btn { width: 100%; justify-content: center; }
+  .about-flow { flex-direction: column; }
+  .about-flow-arrow { transform: rotate(90deg); margin: 4px auto; }
   #tour-overlay { bottom: auto; top: 10px; left: 10px; right: 10px; transform: none; width: auto; max-width: none; }
   .charts-grid { grid-template-columns: 1fr; }
 }

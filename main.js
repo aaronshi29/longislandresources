@@ -44,11 +44,11 @@ const LAYER_FINDINGS = {
   lisa: {
     question: 'Where are the biggest mismatches?',
     findings: [
-      'Red (HH) clusters identify communities where high social need and low resource access concentrate spatially — these are the most underserved areas.',
-      'Blue (LL) clusters show well-served communities where need is lower and resources are more accessible.',
+      'Red (HH) clusters are communities where high social need and low resource access concentrate spatially — the most underserved areas on Long Island.',
+      'Blue (LL) clusters show communities where need is lower and resources are more accessible.',
       'The clustering of red areas reveals a structural spatial pattern, not isolated incidents.',
     ],
-    takeaway: 'Resource presence alone is not enough. The clustering of high-need / low-access tracts shows that inequitable resource access is a structural issue on Long Island.',
+    takeaway: 'Resource presence is not enough. High-need / low-access clusters span entire neighborhoods — this is a structural inequality, not random chance.',
   },
   need_score: {
     question: 'Where is social need concentrated?',
@@ -66,7 +66,7 @@ const LAYER_FINDINGS = {
       'Higher accessibility does not consistently coincide with higher social need.',
       'Walk-mode accessibility is substantially lower than drive-mode, reflecting Long Island\'s car-dependent infrastructure.',
     ],
-    takeaway: 'Accessibility is not the same as proximity. Resources requiring a car are not accessible to households without one — critical in a suburban setting.',
+    takeaway: 'Resource presence is not enough — accessibility is. Resources requiring a car are not accessible to households without one, and Long Island\'s car-dependent infrastructure makes this gap severe.',
   },
   mismatch_index: {
     question: 'Where are the biggest gaps between need and access?',
@@ -91,52 +91,52 @@ const LAYER_FINDINGS = {
 // Six-step guided tour
 const TOUR_STEPS = [
   {
-    question: 'What is the problem?',
-    title: 'Invisible Homelessness on Long Island',
-    body: 'Homelessness on Long Island looks different from New York City. Most housing-insecure families live doubled-up with others, in motels, or in temporary situations — less visible, but no less real. NYSED McKinney-Vento data confirms thousands of K-12 students are identified as homeless each year. This research asks a harder question: are existing resources actually accessible to these communities?',
+    question: 'Step 1: What is the problem?',
+    title: 'Homelessness on Long Island Is Hidden — But Real',
+    body: 'Most housing-insecure families on Long Island live doubled-up, in motels, or temporarily with relatives — not sleeping on streets. NYSED data identifies thousands of K-12 students as homeless each year across Nassau and Suffolk. The question isn\'t whether the problem exists. It\'s whether existing resources can actually reach these families.',
     layer: 'lisa',
     facilities: true,
-    insight: 'Long Island\'s suburban car-dependency means resources that exist may not be reachable by the families who need them most.',
+    insight: 'Key Takeaway: Homelessness is real and measurable on Long Island. The challenge is access, not just presence.',
   },
   {
-    question: 'Where is social need?',
-    title: 'Mapping Social Need Across Long Island',
-    body: 'This layer shows a composite Social Need Score built from four ACS indicators: poverty rate, rent burden (households paying ≥30% of income on rent), renter share, and housing instability pressure. Each indicator is standardized so communities can be compared directly. Redder areas have higher measured housing stress.',
+    question: 'Step 2: Where is social need concentrated?',
+    title: 'Some Communities Have Far Higher Need',
+    body: 'The Social Need Score combines poverty rate, rent burden, renter share, and housing instability into a single measure per census tract. Darker red means more households at serious housing risk. Notice how high-need areas cluster in specific parts of Nassau and Suffolk — need is not spread evenly.',
     layer: 'need_score',
     facilities: false,
-    insight: 'Need is not spread evenly across Long Island. Certain communities consistently score higher across all four need indicators.',
+    insight: 'Key Takeaway: Need is geographically concentrated. Resources should be distributed to match where people are actually in crisis.',
   },
   {
-    question: 'Where are the resources?',
-    title: 'Resource Locations Across Long Island',
-    body: 'Colored dots show shelters, food pantries, health clinics, legal aid offices, and other homelessness-related resources. Larger dots are included in the quantitative Access Score; smaller dots are reference-only. Do these resources align with the highest-need communities? Toggle the resources overlay and compare against the need layer.',
+    question: 'Step 3: Are resources in the right places?',
+    title: 'Resources Don\'t Align With Where Need Is Highest',
+    body: 'The dots show shelters, food pantries, clinics, and other services. Compare their locations against the high-need areas (darker red). Visual inspection reveals gaps: some high-need communities have few nearby resources, while lower-need areas have more. This is the beginning of the mismatch story.',
     layer: 'need_score',
     facilities: true,
-    insight: 'Visual inspection reveals misalignment: resource density does not consistently match the highest-need communities.',
+    insight: 'Key Takeaway: Having resources on the map is not the same as having them where families in crisis actually live.',
   },
   {
-    question: 'Are the resources actually accessible?',
-    title: 'Measuring Resource Accessibility',
-    body: 'The Resource Access Index uses an Enhanced 2-Step Floating Catchment Area (E2SFCA) method. It measures reachable resources within 15 minutes of travel, adjusted for how many households compete for the same resources. A shelter 3 miles away serving 500 households scores lower than one nearby serving fewer. Switch modes to compare drive vs. walk access.',
+    question: 'Step 4: Can people actually reach the resources?',
+    title: 'Car Dependency Creates an Invisible Barrier',
+    body: 'The Resource Access Index measures reachable services within 15 minutes of travel, weighted by competing household demand. Try switching Drive vs. Walk mode in the sidebar. Access drops dramatically without a car — and on Long Island, low-income households are least likely to own one.',
     layer: 'access_index',
     facilities: false,
-    insight: 'Walk-mode access is dramatically lower than drive-mode access across Long Island, reflecting the region\'s structural car dependency.',
+    insight: 'Key Takeaway: On Long Island, not owning a car is a major barrier to social services. Walk-mode access is far lower than drive-mode access.',
   },
   {
-    question: 'Where are the biggest mismatches?',
-    title: 'High Need, Low Access',
-    body: 'The Mismatch Index subtracts the standardized Access Score from the standardized Need Score. Positive values identify communities where need is high but access is low. These are the places where the current resource distribution fails residents most significantly. Click any tract to see its specific scores and nearest resources.',
+    question: 'Step 5: How big is the gap?',
+    title: 'The Mismatch Index Makes the Problem Measurable',
+    body: 'Mismatch = Need Score minus Access Score. Red areas have high need but low access — the most underserved communities. Click any census tract to see exact scores and nearest resources. The mismatch follows a spatial pattern tied to infrastructure, income levels, and where resources were historically placed.',
     layer: 'mismatch_index',
     facilities: false,
-    insight: 'The Mismatch Index converts a visual observation into a measurable quantity — allowing communities to be ranked and compared by degree of underservice.',
+    insight: 'Key Takeaway: The mismatch can be measured, mapped, and acted on. Positive values identify priority areas for investment.',
   },
   {
-    question: 'Why does this matter?',
+    question: 'Step 6: What does this mean?',
     title: 'Resource Presence Is Not Enough',
-    body: 'The LISA cluster map identifies statistically significant spatial patterns in the mismatch. Red (HH) clusters are communities surrounded by other high-mismatch communities — this is a structural spatial pattern, not statistical noise. These findings challenge a common assumption in social service planning: that having resources nearby is sufficient. Accessibility, travel time, and alignment with actual need all matter for equitable service delivery.',
+    body: 'The LISA cluster map shows statistically significant concentrations of high-need, low-access tracts — red HH clusters that span entire neighborhoods. This is not random variation. It is a structural spatial pattern. Social service systems must be evaluated on accessibility and spatial equity, not just on whether resources exist somewhere.',
     layer: 'lisa',
     facilities: false,
-    insight: 'This research argues for evaluating social service systems by accessibility and spatial equity criteria — not just resource presence and headcount.',
+    insight: 'Key Takeaway: Resource presence is not enough. Long Island needs accessibility-focused planning that accounts for travel time, transit gaps, and spatial alignment with need.',
   },
 ];
 
@@ -390,10 +390,9 @@ function wireWelcomePanel() {
   };
   document.getElementById('welcome-close').onclick = hide;
   document.getElementById('welcome-start').onclick = hide;
-  document.getElementById('welcome-open').onclick = () => panel.classList.remove('hidden');
+  document.getElementById('welcome-open').onclick = () => openModal('about-modal');
   document.getElementById('welcome-tour').onclick = () => { hide(); startTour(); };
-  document.getElementById('welcome-methods').onclick = () => { hide(); openModal('methods-modal'); };
-  document.getElementById('welcome-sources').onclick = () => { hide(); openModal('sources-modal'); };
+  document.getElementById('welcome-about')?.addEventListener('click', () => { hide(); openModal('about-modal'); });
   panel.addEventListener('click', (e) => { if (e.target === panel) hide(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !panel.classList.contains('hidden')) hide();
@@ -409,9 +408,10 @@ function renderWelcomePanel() {
   const accessCount = (facilitiesData?.features || []).filter(
     f => f.properties.is_access_resource === true || f.properties.is_access_resource === 'true'
   ).length;
-  document.getElementById('welcome-tracts').textContent = tractCount.toLocaleString();
-  document.getElementById('welcome-resources').textContent = resourceCount.toLocaleString();
-  document.getElementById('welcome-access-resources').textContent = accessCount.toLocaleString();
+  const el = (id) => document.getElementById(id);
+  if (el('welcome-tracts')) el('welcome-tracts').textContent = tractCount.toLocaleString();
+  if (el('welcome-resources')) el('welcome-resources').textContent = resourceCount.toLocaleString();
+  if (el('welcome-access-resources')) el('welcome-access-resources').textContent = accessCount.toLocaleString();
 }
 
 // ── Key Findings ──────────────────────────────────────────────────────
@@ -488,6 +488,8 @@ function wireModals() {
       document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach(m => closeModal(m.id));
     }
   });
+  document.getElementById('about-tour-btn')?.addEventListener('click', () => { closeModal('about-modal'); startTour(); });
+  document.getElementById('about-sources-btn')?.addEventListener('click', () => { closeModal('about-modal'); openModal('sources-modal'); });
 }
 
 function openModal(id) {
@@ -952,6 +954,5 @@ function escape(s) {
   renderGate();
   renderLegend();
   renderCorrelation();
-  renderWelcomePanel();
   renderKeyFindings(layerKey);
 })();

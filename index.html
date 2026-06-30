@@ -121,6 +121,79 @@
       </div>
     </div>
 
+    <!-- ── About / Story Modal ──────────────────────────────────────── -->
+    <div id="about-modal" class="modal-backdrop hidden" role="dialog" aria-labelledby="about-title">
+      <div class="modal-card modal-wide">
+        <button class="modal-close" aria-label="Close">&times;</button>
+        <div class="modal-kicker">About This Research</div>
+        <h2 id="about-title">Beyond Resource Presence</h2>
+        <div class="modal-body">
+          <h3>The Research Question</h3>
+          <p>Do the homelessness resources on Long Island actually reach the communities that need them most &mdash; or do geography, transportation gaps, and spatial mismatch create invisible barriers to access?</p>
+
+          <h3>Why Long Island?</h3>
+          <p>Homelessness on Long Island is less visible than in New York City, but housing instability touches thousands of families across Nassau and Suffolk counties. NYSED McKinney-Vento data identifies thousands of K-12 students as homeless each year &mdash; living doubled-up, in motels, or in temporary situations. Yet most spatial research focuses on dense urban environments. This project addresses that gap for a car-dependent suburban region where access barriers are structural but invisible.</p>
+
+          <h3>The Central Argument</h3>
+          <div class="about-core-message">
+            <strong>Resource presence is not enough.</strong>
+            A shelter that exists is not the same as a shelter that is reachable. This research argues that evaluating social service systems requires measuring <em>accessibility</em> &mdash; travel time, demand pressure, and spatial alignment with need &mdash; not simply counting what resources exist.
+          </div>
+
+          <h3>How the Analysis Works</h3>
+          <div class="about-flow">
+            <div class="about-flow-step">
+              <div class="about-flow-icon">1</div>
+              <div class="about-flow-label">Social Need Score</div>
+              <div class="about-flow-desc">Composite of poverty, rent burden, and renter share &mdash; z-scored and averaged per census tract.</div>
+            </div>
+            <div class="about-flow-arrow">&rarr;</div>
+            <div class="about-flow-step">
+              <div class="about-flow-icon">2</div>
+              <div class="about-flow-label">Resource Access Score</div>
+              <div class="about-flow-desc">E2SFCA method &mdash; resources reachable within 15 min, weighted by local household demand.</div>
+            </div>
+            <div class="about-flow-arrow">&rarr;</div>
+            <div class="about-flow-step">
+              <div class="about-flow-icon">3</div>
+              <div class="about-flow-label">Mismatch Index</div>
+              <div class="about-flow-desc">z(Need) &minus; z(Access). Positive = need exceeds access = underserved community.</div>
+            </div>
+            <div class="about-flow-arrow">&rarr;</div>
+            <div class="about-flow-step">
+              <div class="about-flow-icon">4</div>
+              <div class="about-flow-label">LISA Clusters</div>
+              <div class="about-flow-desc">Statistically significant spatial clusters of mismatch. Red (HH) = most underserved.</div>
+            </div>
+          </div>
+
+          <h3>Key Findings</h3>
+          <ul>
+            <li><strong>Spatial mismatch is structural, not random.</strong> High-Need / Low-Access clusters exist across Long Island &mdash; concentrated, statistically significant, and tied to infrastructure gaps.</li>
+            <li><strong>Car dependency amplifies inequality.</strong> Walk-mode access scores are dramatically lower than drive-mode scores, exposing a system built around car ownership.</li>
+            <li><strong>Resource counts are misleading.</strong> More resources in a county does not mean those resources are accessible to the highest-need communities.</li>
+            <li><strong>Poverty alone understates the crisis.</strong> Rent burden and renter share reveal housing instability risk that poverty rates alone do not capture.</li>
+          </ul>
+
+          <h3>Limitations</h3>
+          <ul>
+            <li>Travel time estimates do not account for traffic, time of day, or individual mobility constraints.</li>
+            <li>Resource capacity, operating hours, and eligibility requirements are not modeled in the access score.</li>
+            <li>McKinney-Vento data only captures school-identified students &mdash; adults and non-school-age youth are undercounted.</li>
+            <li>Language barriers and informal shelter infrastructure are not captured.</li>
+          </ul>
+
+          <h3>Future Directions</h3>
+          <p>Future research could incorporate real transit schedules, eligibility filtering by household type, and longitudinal tracking of the mismatch index as resources open or close. Qualitative interviews with service providers and affected families would ground-truth the quantitative findings.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost modal-btn-close">Close</button>
+          <button class="btn btn-secondary" id="about-sources-btn">View Data Sources</button>
+          <button class="btn btn-primary" id="about-tour-btn">&#9654; Start Guided Tour</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ── Charts Modal ────────────────────────────────────────────── -->
     <div id="charts-modal" class="modal-backdrop hidden" role="dialog" aria-labelledby="charts-title">
       <div class="modal-card modal-wide">
@@ -129,24 +202,24 @@
         <h2 id="charts-title">Data Overview</h2>
         <div class="charts-grid">
           <div class="chart-block">
-            <h4>Resources by Category</h4>
+            <h4>What types of resources exist?</h4>
             <canvas id="chart-resources"></canvas>
-            <p class="chart-note">Higher counts do not guarantee equal accessibility — the distribution of resources relative to need is what matters.</p>
+            <p class="chart-note">Higher counts don't guarantee equal access. A food pantry in a car-dependent suburb may be unreachable without transportation.</p>
           </div>
           <div class="chart-block">
-            <h4>Mismatch Cluster Counts</h4>
+            <h4>Where is the mismatch structural?</h4>
             <canvas id="chart-lisa"></canvas>
-            <p class="chart-note">HH clusters represent the most underserved communities: statistically significant high-need, low-access concentrations.</p>
+            <p class="chart-note">Red (HH) tracts are surrounded by similarly underserved neighbors. This spatial clustering confirms a systemic pattern, not random variation.</p>
           </div>
           <div class="chart-block">
-            <h4>Social Need vs. Resource Access</h4>
+            <h4>Are resources accessible where need is highest?</h4>
             <canvas id="chart-scatter"></canvas>
-            <p class="chart-note">Each dot is a census tract. A weak or negative correlation confirms the core finding: need and access are not well aligned.</p>
+            <p class="chart-note">If resources matched need, dots would trend upward. A flat or negative trend confirms the core finding: need and access are misaligned.</p>
           </div>
           <div class="chart-block">
-            <h4>Mismatch Index Distribution</h4>
+            <h4>How widespread is the need-access gap?</h4>
             <canvas id="chart-mismatch"></canvas>
-            <p class="chart-note">The distribution shows how widespread the need-access gap is. Positive values (red) indicate tracts where need exceeds access.</p>
+            <p class="chart-note">Red bars (positive values) are tracts where need exceeds access. The extent of red shows how pervasive the mismatch is across Long Island.</p>
           </div>
         </div>
         <div class="modal-footer">
@@ -156,85 +229,22 @@
     </div>
 
     <!-- ── Welcome / Research Landing Panel ───────────────────────── -->
-    <div id="welcome-panel" role="dialog" aria-labelledby="welcome-title" aria-describedby="welcome-summary">
+    <div id="welcome-panel" role="dialog" aria-labelledby="welcome-title">
       <div class="welcome-card">
         <button id="welcome-close" type="button" aria-label="Close welcome panel">&times;</button>
-
-        <div class="welcome-kicker">Long Island Homelessness Research &middot; Nassau &amp; Suffolk County &middot; ACS 2022</div>
+        <div class="welcome-kicker">Long Island Homelessness Research &middot; Nassau &amp; Suffolk County</div>
         <h2 id="welcome-title">Beyond Resource Presence</h2>
-        <p class="welcome-subtitle">Mapping Homelessness Resource Accessibility and Social Need on Long Island</p>
-        <p id="welcome-summary">
-          Homelessness on Long Island is less visible than in New York City, but housing instability touches
-          thousands of families across Nassau and Suffolk counties. This dashboard asks a harder question:
-          not just where resources exist, but whether they are <em>accessible</em> to the communities that need them most.
-        </p>
-
-        <div class="welcome-stats" aria-label="Project coverage statistics">
-          <div class="stat-card">
-            <strong id="welcome-tracts">—</strong>
-            <span>Census tracts analyzed</span>
-          </div>
-          <div class="stat-card">
-            <strong id="welcome-resources">—</strong>
-            <span>Resource locations mapped</span>
-          </div>
-          <div class="stat-card">
-            <strong id="welcome-access-resources">—</strong>
-            <span>Access-scored resources</span>
-          </div>
-          <div class="stat-card">
-            <strong id="welcome-counties">2</strong>
-            <span>Counties included</span>
-          </div>
+        <p class="welcome-subtitle">Mapping whether homelessness resources are actually accessible to the communities that need them most.</p>
+        <div class="welcome-core-message">
+          <strong>Resource presence is not enough.</strong>
+          A shelter five miles away with no reliable transit is not a resource for a family without a car.
+          This research measures access by travel time and spatial alignment with need &mdash; not simply by whether resources exist.
         </div>
-
-        <div class="welcome-thesis">
-          <strong>The central argument</strong>
-          Resource presence is not enough. A shelter five miles away with no reliable transit is not a resource
-          for a family without a car. This research evaluates resources by travel time and spatial alignment
-          with social need &mdash; not simply by whether they exist.
-        </div>
-
-        <div class="welcome-grid">
-          <div class="welcome-grid-item">
-            <div class="welcome-grid-label">Social Need Score</div>
-            <p>Areas with higher scores have more measured housing instability risk, based on poverty, rent burden, renter share, and eviction pressure.</p>
-          </div>
-          <div class="welcome-grid-item">
-            <div class="welcome-grid-label">Resource Access Index</div>
-            <p>Higher scores mean residents have more nearby resources relative to local demand, measured under a 15-minute drive or walk.</p>
-          </div>
-          <div class="welcome-grid-item">
-            <div class="welcome-grid-label">High Need / Low Access Mismatch</div>
-            <p>Higher values show places where need is high but access is low &mdash; communities most underserved relative to their risk.</p>
-          </div>
-          <div class="welcome-grid-item">
-            <div class="welcome-grid-label">Statistically Significant Clusters</div>
-            <p>Spatially clustered mismatch patterns. Red (HH) means high need &amp; low access. Blue (LL) means low need &amp; high access.</p>
-          </div>
-        </div>
-
-        <details class="welcome-howto">
-          <summary>How to use this map</summary>
-          <ol>
-            <li>Use the layer controls to switch between Social Need, Access, Mismatch, and Cluster views.</li>
-            <li>Click any census tract to see detailed scores and nearby resources.</li>
-            <li>Toggle between 15-minute drive and walk modes to see how car access changes the picture.</li>
-            <li>Use the guided tour for a structured 6-step walkthrough of the research findings.</li>
-          </ol>
-        </details>
-
         <div class="welcome-actions">
-          <button id="welcome-tour" type="button" class="btn btn-primary">&#9654; Start Guided Tour</button>
+          <button id="welcome-tour" type="button" class="btn btn-primary btn-lg">&#9654; Start Guided Tour</button>
           <button id="welcome-start" type="button" class="btn btn-secondary">Explore Map</button>
-          <button id="welcome-methods" type="button" class="btn btn-ghost">View Methods</button>
-          <button id="welcome-sources" type="button" class="btn btn-ghost">Data Sources</button>
+          <button id="welcome-about" type="button" class="btn btn-ghost">About the Project</button>
         </div>
-
-        <p class="welcome-disclaimer">
-          For research and planning purposes only. Resource availability, eligibility, and hours may change.
-          Contact organizations directly before relying on a listed service.
-        </p>
       </div>
     </div>
 
